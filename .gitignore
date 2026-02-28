@@ -1,15 +1,16 @@
 # Dependencies
 node_modules/
 
-# Backend (not pushing to this repo)
-backend/
+# Environment (credentials)
+.env
+.env.local
 
 # Build output
 dist/
 
-# Environment
-.env
-.env.local
+# Uploads (temp files)
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # IDE
 .vscode/
