@@ -1,0 +1,519 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import api from '../services/api'
+import {
+  ArrowLeft, BarChart3, Hash, Type, AlertTriangle,
+  Rows3, Columns3, TrendingUp, Activity
+} from 'lucide-react'
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ScatterChart, Scatter, Cell, Legend,
+  LineChart, Line,
+} from 'recharts'
+
+const COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6']
+
+function CorrelationHeatmap({ matrix, headers }) {
+  if (!matrix || !headers || headers.length === 0) return null
+  const size = Math.min(40, Math.floor(500 / headers.length))
+
+  const getColor = (val) => {
+    if (val === null || val === undefined) return '#1e293b'
+    const abs = Math.abs(val)
+    if (val > 0) {
+      const r = Math.round(99 + (255 - 99) * abs * 0.3)
+      const g = Math.round(102 + (255 - 102) * (1 - abs) * 0.5)
+      const b = Math.round(241)
+      return `rgb(${r},${g},${b})`
+    } else {
+      const r = Math.round(239 * abs + 100 * (1 - abs))
+      const g = Math.round(68 * abs + 100 * (1 - abs))
+      const b = Math.round(68 * abs + 100 * (1 - abs))
+      return `rgb(${r},${g},${b})`
+    }
+  }
+
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <div style={{ display: 'inline-block' }}>
+        {/* Header row */}
+        <div style={{ display: 'flex', marginLeft: size * 3 }}>
+          {headers.map((h, i) => (
+            <div key={i} style={{
+              width: size, textAlign: 'center', fontSize: '0.65rem',
+              color: '#94a3b8', transform: 'rotate(-45deg)',
+              transformOrigin: 'center', height: size * 1.5,
+              display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+              overflow: 'hidden',
+            }}>
+              {h.length > 8 ? h.substring(0, 8) + '..' : h}
+            </div>
+          ))}
+        </div>
+        {/* Rows */}
+        {headers.map((rowH, ri) => (
+          <div key={ri} style={{ display: 'flex', alignItems: 'center' }}>
+            <div style={{
+              width: size * 3, textAlign: 'right', paddingRight: 8,
+              fontSize: '0.7rem', color: '#94a3b8',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
+              {rowH}
+            </div>
+            {headers.map((colH, ci) => {
+              const val = matrix[ri]?.[ci]
+              return (
+                <div
+                  key={ci}
+                  className="heatmap-cell"
+                  title={`${rowH} × ${colH}: ${val?.toFixed(3) || 'N/A'}`}
+                  style={{
+                    width: size, height: size,
+                    background: getColor(val),
+                    borderRadius: 2,
+                    margin: 1,
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: size > 30 ? '0.55rem' : '0rem',
+                    color: 'white',
+                  }}
+                >
+                  {size > 30 && val !== null ? val?.toFixed(1) : ''}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+        {/* Legend */}
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 8, marginTop: 12,
+          marginLeft: size * 3, fontSize: '0.7rem', color: '#94a3b8',
+        }}>
+          <span>-1</span>
+          <div style={{
+            width: 120, height: 10, borderRadius: 5,
+            background: 'linear-gradient(90deg, #ef4444, #64748b, #6366f1)',
+          }} />
+          <span>+1</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function BoxPlotCard({ data, column }) {
+  if (!data) return null
+  const { min, q1, median, q3, max } = data
+  const range = max - min || 1
+  const toPercent = (v) => ((v - min) / range) * 100
+
+  return (
+    <div className="glass-card" style={{ padding: 20 }}>
+      <h4 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 16, color: '#818cf8' }}>{column}</h4>
+      <div style={{ position: 'relative', height: 50, margin: '0 10px' }}>
+        {/* Whiskers line */}
+        <div style={{
+          position: 'absolute', top: '50%', transform: 'translateY(-50%)',
+          left: `${toPercent(min)}%`, right: `${100 - toPercent(max)}%`,
+          height: 2, background: '#64748b',
+        }} />
+        {/* Box */}
+        <div style={{
+          position: 'absolute', top: '15%', height: '70%',
+          left: `${toPercent(q1)}%`, width: `${toPercent(q3) - toPercent(q1)}%`,
+          background: 'rgba(99, 102, 241, 0.3)',
+          border: '1px solid #6366f1',
+          borderRadius: 4,
+        }} />
+        {/* Median line */}
+        <div style={{
+          position: 'absolute', top: '10%', height: '80%',
+          left: `${toPercent(median)}%`,
+          width: 2, background: '#f59e0b',
+        }} />
+        {/* Min/Max dots */}
+        {[min, max].map((v, i) => (
+          <div key={i} style={{
+            position: 'absolute', top: '50%', transform: 'translate(-50%, -50%)',
+            left: `${toPercent(v)}%`,
+            width: 8, height: 8, borderRadius: '50%',
+            background: '#818cf8', border: '2px solid #0f172a',
+          }} />
+        ))}
+      </div>
+      <div style={{
+        display: 'flex', justifyContent: 'space-between',
+        fontSize: '0.7rem', color: '#94a3b8', marginTop: 8,
+      }}>
+        <span>Min: {min?.toFixed(2)}</span>
+        <span>Q1: {q1?.toFixed(2)}</span>
+        <span>Med: {median?.toFixed(2)}</span>
+        <span>Q3: {q3?.toFixed(2)}</span>
+        <span>Max: {max?.toFixed(2)}</span>
+      </div>
+    </div>
+  )
+}
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div style={{
+        background: '#1e293b', border: '1px solid #334155',
+        padding: '10px 14px', borderRadius: 8, fontSize: '0.85rem',
+      }}>
+        <p style={{ fontWeight: 600, marginBottom: 4 }}>{label}</p>
+        {payload.map((p, i) => (
+          <p key={i} style={{ color: p.color || '#818cf8' }}>
+            {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString() : p.value}
+          </p>
+        ))}
+      </div>
+    )
+  }
+  return null
+}
+
+export default function EDAView() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [eda, setEda] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [scatterX, setScatterX] = useState('')
+  const [scatterY, setScatterY] = useState('')
+  const [activeSection, setActiveSection] = useState('overview')
+
+  useEffect(() => {
+    fetchEDA()
+  }, [id])
+
+  const fetchEDA = async () => {
+    try {
+      const res = await api.get(`/api/eda/${id}`)
+      setEda(res.data)
+      if (res.data.numericColumns?.length >= 2) {
+        setScatterX(res.data.numericColumns[0])
+        setScatterY(res.data.numericColumns[1])
+      }
+    } catch (err) {
+      console.error('Failed to fetch EDA:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="page-container" style={{ display: 'flex', justifyContent: 'center', paddingTop: 120 }}>
+        <div className="spinner" />
+      </div>
+    )
+  }
+
+  if (!eda) {
+    return (
+      <div className="page-container" style={{ textAlign: 'center', paddingTop: 100 }}>
+        <h2>EDA not found</h2>
+        <p style={{ color: '#94a3b8', margin: '12px 0 24px' }}>
+          Generate EDA from the dataset view first.
+        </p>
+        <Link to={`/dataset/${id}`} className="btn-primary" style={{ textDecoration: 'none' }}>
+          Go to Dataset
+        </Link>
+      </div>
+    )
+  }
+
+  const sections = [
+    { key: 'overview', label: 'Overview', icon: <Rows3 size={14} /> },
+    { key: 'stats', label: 'Statistics', icon: <TrendingUp size={14} /> },
+    { key: 'histograms', label: 'Histograms', icon: <BarChart3 size={14} /> },
+    { key: 'boxplots', label: 'Box Plots', icon: <Activity size={14} /> },
+    { key: 'categorical', label: 'Categories', icon: <Type size={14} /> },
+    { key: 'correlation', label: 'Correlation', icon: <Hash size={14} /> },
+    { key: 'scatter', label: 'Scatter', icon: <AlertTriangle size={14} /> },
+  ]
+
+  return (
+    <div className="page-container">
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+        <button onClick={() => navigate(`/dataset/${id}`)} className="btn-secondary btn-sm">
+          <ArrowLeft size={16} />
+        </button>
+        <div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>
+            <BarChart3 size={22} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />
+            Exploratory Data Analysis
+          </h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: 4 }}>{eda.datasetName}</p>
+        </div>
+      </div>
+
+      {/* Section Tabs */}
+      <div style={{
+        display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 32,
+      }}>
+        {sections.map(s => (
+          <button
+            key={s.key}
+            onClick={() => setActiveSection(s.key)}
+            className={`tab-btn ${activeSection === s.key ? 'active' : ''}`}
+            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+          >
+            {s.icon} {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ---- OVERVIEW ---- */}
+      {activeSection === 'overview' && eda.overview && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Dataset Overview</h2>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: 16, marginBottom: 32,
+          }}>
+            <div className="stat-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Rows</p>
+              <p style={{ fontSize: '1.6rem', fontWeight: 700 }}>{eda.overview.rowCount?.toLocaleString()}</p>
+            </div>
+            <div className="stat-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Columns</p>
+              <p style={{ fontSize: '1.6rem', fontWeight: 700 }}>{eda.overview.columnCount}</p>
+            </div>
+            <div className="stat-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Numeric Cols</p>
+              <p style={{ fontSize: '1.6rem', fontWeight: 700 }}>{eda.numericColumns?.length || 0}</p>
+            </div>
+            <div className="stat-card" style={{ padding: 20 }}>
+              <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Categorical Cols</p>
+              <p style={{ fontSize: '1.6rem', fontWeight: 700 }}>{eda.categoricalColumns?.length || 0}</p>
+            </div>
+          </div>
+
+          {/* Column Types Table */}
+          {eda.overview.columnTypes && (
+            <div className="glass-card" style={{ padding: 24 }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>Column Details</h3>
+              <div className="data-table-container" style={{ maxHeight: 400 }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Column</th>
+                      <th>Type</th>
+                      <th>Missing</th>
+                      <th>Unique</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {eda.overview.columnTypes.map((col, i) => (
+                      <tr key={i}>
+                        <td style={{ fontWeight: 500 }}>{col.name}</td>
+                        <td>
+                          <span style={{
+                            padding: '2px 8px', borderRadius: 6, fontSize: '0.75rem',
+                            background: col.type === 'numeric' ? 'rgba(99,102,241,0.15)' : 'rgba(6,182,212,0.15)',
+                            color: col.type === 'numeric' ? '#818cf8' : '#06b6d4',
+                          }}>
+                            {col.type}
+                          </span>
+                        </td>
+                        <td style={{ color: col.missing > 0 ? '#f59e0b' : '#10b981' }}>
+                          {col.missing}
+                        </td>
+                        <td>{col.unique}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ---- STATISTICS ---- */}
+      {activeSection === 'stats' && eda.statistics && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Statistical Summary</h2>
+          <div className="data-table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Mean</th>
+                  <th>Median</th>
+                  <th>Std Dev</th>
+                  <th>Min</th>
+                  <th>Max</th>
+                  <th>Variance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(eda.statistics).map(([col, stats]) => (
+                  <tr key={col}>
+                    <td style={{ fontWeight: 500, color: '#818cf8' }}>{col}</td>
+                    <td>{stats.mean?.toFixed(3)}</td>
+                    <td>{stats.median?.toFixed(3)}</td>
+                    <td>{stats.stdDev?.toFixed(3)}</td>
+                    <td>{stats.min?.toFixed(3)}</td>
+                    <td>{stats.max?.toFixed(3)}</td>
+                    <td>{stats.variance?.toFixed(3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ---- HISTOGRAMS ---- */}
+      {activeSection === 'histograms' && eda.histograms && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Histograms</h2>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+            gap: 20,
+          }}>
+            {Object.entries(eda.histograms).map(([col, bins]) => (
+              <div key={col} className="glass-card" style={{ padding: 24 }}>
+                <h4 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: 16, color: '#818cf8' }}>{col}</h4>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={bins}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                    <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
+                    <YAxis stroke="#64748b" fontSize={11} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---- BOX PLOTS ---- */}
+      {activeSection === 'boxplots' && eda.boxPlots && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Box Plots</h2>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+            gap: 20,
+          }}>
+            {Object.entries(eda.boxPlots).map(([col, data]) => (
+              <BoxPlotCard key={col} column={col} data={data} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---- CATEGORICAL ---- */}
+      {activeSection === 'categorical' && eda.frequencies && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Categorical Frequencies</h2>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+            gap: 20,
+          }}>
+            {Object.entries(eda.frequencies).map(([col, freqs]) => (
+              <div key={col} className="glass-card" style={{ padding: 24 }}>
+                <h4 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: 16, color: '#06b6d4' }}>{col}</h4>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={freqs.slice(0, 15)} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                    <XAxis type="number" stroke="#64748b" fontSize={11} />
+                    <YAxis dataKey="value" type="category" width={100} stroke="#64748b" fontSize={11} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar dataKey="count" fill="#06b6d4" radius={[0, 4, 4, 0]}>
+                      {freqs.slice(0, 15).map((_, i) => (
+                        <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---- CORRELATION ---- */}
+      {activeSection === 'correlation' && eda.correlationMatrix && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Correlation Matrix</h2>
+          <div className="glass-card" style={{ padding: 24 }}>
+            <CorrelationHeatmap
+              matrix={eda.correlationMatrix}
+              headers={eda.numericColumns || []}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ---- SCATTER ---- */}
+      {activeSection === 'scatter' && eda.numericColumns?.length >= 2 && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Scatter Plot</h2>
+          <div className="glass-card" style={{ padding: 24 }}>
+            <div style={{ display: 'flex', gap: 16, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>X Axis</label>
+                <select
+                  value={scatterX}
+                  onChange={(e) => setScatterX(e.target.value)}
+                  className="input-field"
+                  style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
+                >
+                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>Y Axis</label>
+                <select
+                  value={scatterY}
+                  onChange={(e) => setScatterY(e.target.value)}
+                  className="input-field"
+                  style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
+                >
+                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+            {eda.scatterData && (
+              <ResponsiveContainer width="100%" height={400}>
+                <ScatterChart>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                  <XAxis dataKey={scatterX} name={scatterX} stroke="#64748b" fontSize={11} />
+                  <YAxis dataKey={scatterY} name={scatterY} stroke="#64748b" fontSize={11} />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (active && payload?.length) {
+                        return (
+                          <div style={{
+                            background: '#1e293b', border: '1px solid #334155',
+                            padding: '10px 14px', borderRadius: 8, fontSize: '0.85rem',
+                          }}>
+                            <p>{scatterX}: {payload[0]?.value}</p>
+                            <p>{scatterY}: {payload[1]?.value}</p>
+                          </div>
+                        )
+                      }
+                      return null
+                    }}
+                  />
+                  <Scatter data={eda.scatterData} fill="#818cf8">
+                    {eda.scatterData.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} opacity={0.7} />
+                    ))}
+                  </Scatter>
+                </ScatterChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

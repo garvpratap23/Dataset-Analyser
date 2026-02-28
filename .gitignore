@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Backend (not pushing to this repo)
+backend/
+
+# Build output
+dist/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
