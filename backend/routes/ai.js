@@ -77,10 +77,17 @@ router.post('/chat', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Gemini API Error:', error.response?.data || error.message);
-    res.status(500).json({
+    const errorDetails = error.response?.data?.error;
+    console.error('Gemini API Error:', errorDetails || error.message);
+
+    let userFriendlyError = error.message;
+    if (error.response?.status === 429) {
+      userFriendlyError = 'AI Quota Exhausted. Please wait a minute before retrying.';
+    }
+
+    res.status(error.response?.status || 500).json({
       message: 'Failed to get response from AI',
-      error: error.response?.data?.error?.message || error.message
+      error: userFriendlyError
     });
   }
 });

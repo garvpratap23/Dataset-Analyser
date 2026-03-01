@@ -39,9 +39,15 @@ const Chatbot = ({ context }) => {
       setHistory(prev => [...prev, aiMessage]);
     } catch (err) {
       console.error('Chat error:', err);
+      let errorMsg = "Sorry, I'm having trouble connecting to my brain right now. Please try again later.";
+
+      if (err.response?.status === 429 || err.response?.data?.error?.includes('quota')) {
+        errorMsg = "AI Quota Exhausted! 🚦 The free tier limit has been reached. Please wait a minute and try again.";
+      }
+
       setHistory(prev => [...prev, {
         role: 'assistant',
-        content: "Sorry, I'm having trouble connecting to my brain right now. Please try again later."
+        content: errorMsg
       }]);
     } finally {
       setLoading(false);
@@ -107,8 +113,8 @@ const Chatbot = ({ context }) => {
                     {msg.role === 'user' ? <User size={14} className="text-white" /> : <Bot size={14} className="text-indigo-400" />}
                   </div>
                   <div className={`p-3 rounded-2xl text-sm leading-relaxed ${msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-tr-none'
-                      : 'bg-slate-800 text-slate-200 border border-slate-700 rounded-tl-none'
+                    ? 'bg-indigo-600 text-white rounded-tr-none'
+                    : 'bg-slate-800 text-slate-200 border border-slate-700 rounded-tl-none'
                     }`}>
                     {msg.content}
                   </div>
@@ -156,8 +162,8 @@ const Chatbot = ({ context }) => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 ${isOpen
-            ? 'bg-slate-800 text-white rotate-90'
-            : 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white'
+          ? 'bg-slate-800 text-white rotate-90'
+          : 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white'
           }`}
       >
         {isOpen ? <X size={28} /> : <MessageSquare size={28} />}
