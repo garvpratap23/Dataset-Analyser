@@ -9,7 +9,7 @@ import Chatbot from '../components/Chatbot'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   ScatterChart, Scatter, Cell, Legend,
-  LineChart, Line,
+  LineChart, Line, ComposedChart,
 } from 'recharts'
 
 const COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6']
@@ -204,6 +204,7 @@ export default function EDAView() {
   const [activeSection, setActiveSection] = useState('overview')
   const [predicting, setPredicting] = useState(false)
   const [predictionResult, setPredictionResult] = useState(null)
+  const [predictionError, setPredictionError] = useState('')
 
   useEffect(() => {
     fetchEDA()
@@ -227,11 +228,14 @@ export default function EDAView() {
   const handleRunPrediction = async () => {
     if (!scatterX || !scatterY) return
     setPredicting(true)
+    setPredictionError('')
+    setPredictionResult(null)
     try {
       const res = await api.post(`/api/eda/predict/${id}`, { xColumn: scatterX, yColumn: scatterY })
       setPredictionResult(res.data)
     } catch (err) {
       console.error('Prediction failed:', err)
+      setPredictionError(err.response?.data?.message || 'Failed to compute prediction. Ensure columns contain enough numeric data.')
     } finally {
       setPredicting(false)
     }
@@ -599,12 +603,21 @@ export default function EDAView() {
             </div>
           </div>
 
+          {predictionError && (
+            <div className="glass-card" style={{ padding: 16, border: '1px solid #ef4444', background: 'rgba(239, 68, 68, 0.1)', color: '#fca5a5', marginBottom: 24, borderRadius: 12 }}>
+              <p className="flex items-center gap-2">
+                <AlertTriangle size={18} />
+                {predictionError}
+              </p>
+            </div>
+          )}
+
           {predictionResult && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
               <div style={{ gridColumn: 'span 2' }} className="glass-card p-6">
                 <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>Regression Analysis</h3>
                 <ResponsiveContainer width="100%" height={400}>
-                  <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                  <ComposedChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                     <XAxis type="number" dataKey="x" name={scatterX} stroke="#64748b" fontSize={11} label={{ value: scatterX, position: 'bottom', offset: 0, fill: '#64748b', fontSize: 10 }} />
                     <YAxis type="number" dataKey="y" name={scatterY} stroke="#64748b" fontSize={11} label={{ value: scatterY, angle: -90, position: 'left', fill: '#64748b', fontSize: 10 }} />
@@ -621,7 +634,7 @@ export default function EDAView() {
                       dot={false}
                       activeDot={false}
                     />
-                  </ScatterChart>
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
 
