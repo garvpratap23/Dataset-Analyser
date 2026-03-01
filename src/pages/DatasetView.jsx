@@ -5,6 +5,7 @@ import {
   FileSpreadsheet, Download, BarChart3, Sparkles, ArrowLeft,
   CheckCircle, AlertTriangle, Rows3, Columns3, Hash, Type
 } from 'lucide-react'
+import Chatbot from '../components/Chatbot'
 
 export default function DatasetView() {
   const { id } = useParams()
@@ -275,6 +276,17 @@ export default function DatasetView() {
           </p>
         </div>
       )}
+
+      <Chatbot
+        context={{
+          datasetName: dataset.datasetName,
+          rowCount: dataset.rowCount,
+          columnCount: dataset.columnCount,
+          headers: currentHeaders,
+          status: dataset.status,
+          cleaningSummary: dataset.cleaningSummary
+        }}
+      />
     </div>
   )
 }

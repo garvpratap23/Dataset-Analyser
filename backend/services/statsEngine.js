@@ -127,11 +127,15 @@ function generateHistogramData(headers, rows, numericCols, binCount = 15) {
       buckets[idx]++
     }
 
-    histograms[col] = buckets.map((count, i) => ({
-      label: `${(min + i * binWidth).toFixed(1)}`,
-      count,
-      range: `${(min + i * binWidth).toFixed(1)} - ${(min + (i + 1) * binWidth).toFixed(1)}`,
-    }))
+    histograms[col] = buckets.map((count, i) => {
+      const start = min + i * binWidth
+      const end = min + (i + 1) * binWidth
+      return {
+        label: start.toFixed(1),
+        count,
+        binRange: `${start.toFixed(2)} - ${end.toFixed(2)}`,
+      }
+    })
   }
 
   return histograms

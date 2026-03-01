@@ -59,16 +59,21 @@ function detectColumnTypes(headers, rows) {
     const unique = new Set(values.map(String)).size
 
     // Detect numeric
-    const numericCount = values.filter(v => typeof v === 'number' || (typeof v === 'string' && !isNaN(Number(v)) && v.trim() !== '')).length
-    const isNumeric = numericCount > values.length * 0.7
+    const numericCount = values.filter(v => {
+      if (typeof v === 'number') return true
+      if (typeof v !== 'string') return false
+      const trimmed = v.trim()
+      return trimmed !== '' && !isNaN(Number(trimmed))
+    }).length
+    const isNumeric = numericCount > values.length * 0.5 // Lowered to 50%
 
     // Detect date
     const dateCount = values.filter(v => {
       if (typeof v !== 'string') return false
       const d = new Date(v)
-      return !isNaN(d.getTime()) && v.length > 4
+      return !isNaN(d.getTime()) && v.length > 4 && /^\d/.test(v)
     }).length
-    const isDate = dateCount > values.length * 0.7
+    const isDate = dateCount > values.length * 0.6
 
     let type = 'categorical'
     if (isNumeric) type = 'numeric'

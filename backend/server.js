@@ -6,6 +6,7 @@ const connectDB = require('./config/db')
 const authRoutes = require('./routes/auth')
 const datasetRoutes = require('./routes/dataset')
 const edaRoutes = require('./routes/eda')
+const aiRoutes = require('./routes/ai')
 
 const app = express()
 
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 app.use('/api/auth', authRoutes)
 app.use('/api/dataset', datasetRoutes)
 app.use('/api/eda', edaRoutes)
+app.use('/api/ai', aiRoutes)
 
 // Health check
 app.get('/api/health', (req, res) => {

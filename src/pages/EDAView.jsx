@@ -5,6 +5,7 @@ import {
   ArrowLeft, BarChart3, Hash, Type, AlertTriangle,
   Rows3, Columns3, TrendingUp, Activity
 } from 'lucide-react'
+import Chatbot from '../components/Chatbot'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   ScatterChart, Scatter, Cell, Legend,
@@ -14,8 +15,15 @@ import {
 const COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6']
 
 function CorrelationHeatmap({ matrix, headers }) {
-  if (!matrix || !headers || headers.length === 0) return null
-  const size = Math.min(40, Math.floor(500 / headers.length))
+  if (!matrix || !headers || headers.length <= 1) {
+    return (
+      <div style={{ textAlign: 'center', padding: '40px 0', color: '#94a3b8' }}>
+        <Hash size={40} style={{ marginBottom: 12, opacity: 0.5 }} />
+        <p>Correlation matrix requires at least 2 numeric columns.</p>
+      </div>
+    )
+  }
+  const size = Math.min(48, Math.max(32, Math.floor(600 / headers.length)))
 
   const getColor = (val) => {
     if (val === null || val === undefined) return '#1e293b'
@@ -120,17 +128,26 @@ function BoxPlotCard({ data, column }) {
         {/* Box */}
         <div style={{
           position: 'absolute', top: '15%', height: '70%',
-          left: `${toPercent(q1)}%`, width: `${toPercent(q3) - toPercent(q1)}%`,
-          background: 'rgba(99, 102, 241, 0.3)',
-          border: '1px solid #6366f1',
+          left: `${toPercent(q1)}%`, width: `${Math.max(0.5, toPercent(q3) - toPercent(q1))}%`,
+          background: 'rgba(99, 102, 241, 0.4)',
+          border: '2px solid #6366f1',
           borderRadius: 4,
+          boxShadow: '0 0 15px rgba(99, 102, 241, 0.2)',
         }} />
         {/* Median line */}
         <div style={{
           position: 'absolute', top: '10%', height: '80%',
           left: `${toPercent(median)}%`,
-          width: 2, background: '#f59e0b',
+          width: 3, background: '#f59e0b',
+          boxShadow: '0 0 10px rgba(245, 158, 11, 0.5)',
         }} />
+        {/* Whisker Caps */}
+        {[min, max].map((v, i) => (
+          <div key={`cap-${i}`} style={{
+            position: 'absolute', top: '30%', height: '40%',
+            left: `${toPercent(v)}%`, width: 2, background: '#64748b',
+          }} />
+        ))}
         {/* Min/Max dots */}
         {[min, max].map((v, i) => (
           <div key={i} style={{
@@ -163,8 +180,11 @@ const CustomTooltip = ({ active, payload, label }) => {
         padding: '10px 14px', borderRadius: 8, fontSize: '0.85rem',
       }}>
         <p style={{ fontWeight: 600, marginBottom: 4 }}>{label}</p>
+        <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: 8 }}>
+          Range: {payload[0]?.payload?.binRange || label}
+        </p>
         {payload.map((p, i) => (
-          <p key={i} style={{ color: p.color || '#818cf8' }}>
+          <p key={i} style={{ color: p.color || '#818cf8', fontWeight: 500 }}>
             {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString() : p.value}
           </p>
         ))}
@@ -439,8 +459,7 @@ export default function EDAView() {
         </div>
       )}
 
-      {/* ---- CORRELATION ---- */}
-      {activeSection === 'correlation' && eda.correlationMatrix && (
+      {activeSection === 'correlation' && (
         <div className="animate-fade-in">
           <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Correlation Matrix</h2>
           <div className="glass-card" style={{ padding: 24 }}>
@@ -452,68 +471,87 @@ export default function EDAView() {
         </div>
       )}
 
-      {/* ---- SCATTER ---- */}
-      {activeSection === 'scatter' && eda.numericColumns?.length >= 2 && (
+      {activeSection === 'scatter' && (
         <div className="animate-fade-in">
           <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Scatter Plot</h2>
           <div className="glass-card" style={{ padding: 24 }}>
-            <div style={{ display: 'flex', gap: 16, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-              <div>
-                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>X Axis</label>
-                <select
-                  value={scatterX}
-                  onChange={(e) => setScatterX(e.target.value)}
-                  className="input-field"
-                  style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
-                >
-                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+            {(!eda.numericColumns || eda.numericColumns.length < 2) ? (
+              <div style={{ textAlign: 'center', padding: '40px 0', color: '#94a3b8' }}>
+                <AlertTriangle size={40} style={{ marginBottom: 12, opacity: 0.5 }} />
+                <p>Scatter plot requires at least 2 numeric columns.</p>
               </div>
-              <div>
-                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>Y Axis</label>
-                <select
-                  value={scatterY}
-                  onChange={(e) => setScatterY(e.target.value)}
-                  className="input-field"
-                  style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
-                >
-                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-            {eda.scatterData && (
-              <ResponsiveContainer width="100%" height={400}>
-                <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                  <XAxis dataKey={scatterX} name={scatterX} stroke="#64748b" fontSize={11} />
-                  <YAxis dataKey={scatterY} name={scatterY} stroke="#64748b" fontSize={11} />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload?.length) {
-                        return (
-                          <div style={{
-                            background: '#1e293b', border: '1px solid #334155',
-                            padding: '10px 14px', borderRadius: 8, fontSize: '0.85rem',
-                          }}>
-                            <p>{scatterX}: {payload[0]?.value}</p>
-                            <p>{scatterY}: {payload[1]?.value}</p>
-                          </div>
-                        )
-                      }
-                      return null
-                    }}
-                  />
-                  <Scatter data={eda.scatterData} fill="#818cf8">
-                    {eda.scatterData.map((_, i) => (
-                      <Cell key={i} fill={COLORS[i % COLORS.length]} opacity={0.7} />
-                    ))}
-                  </Scatter>
-                </ScatterChart>
-              </ResponsiveContainer>
+            ) : (
+              <>
+                <div style={{ display: 'flex', gap: 16, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>X Axis</label>
+                    <select
+                      value={scatterX}
+                      onChange={(e) => setScatterX(e.target.value)}
+                      className="input-field"
+                      style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
+                    >
+                      {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>Y Axis</label>
+                    <select
+                      value={scatterY}
+                      onChange={(e) => setScatterY(e.target.value)}
+                      className="input-field"
+                      style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}
+                    >
+                      {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                </div>
+                {eda.scatterData && (
+                  <ResponsiveContainer width="100%" height={400}>
+                    <ScatterChart>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                      <XAxis dataKey={scatterX} name={scatterX} stroke="#64748b" fontSize={11} />
+                      <YAxis dataKey={scatterY} name={scatterY} stroke="#64748b" fontSize={11} />
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (active && payload?.length) {
+                            return (
+                              <div style={{
+                                background: '#1e293b', border: '1px solid #334155',
+                                padding: '10px 14px', borderRadius: 8, fontSize: '0.85rem',
+                              }}>
+                                <p style={{ fontWeight: 600, color: '#818cf8', marginBottom: 4 }}>Data Point</p>
+                                <p>{scatterX}: {payload[0]?.value?.toLocaleString()}</p>
+                                <p>{scatterY}: {payload[1]?.value?.toLocaleString()}</p>
+                              </div>
+                            )
+                          }
+                          return null
+                        }}
+                      />
+                      <Scatter data={eda.scatterData} fill="#818cf8">
+                        {eda.scatterData.map((_, i) => (
+                          <Cell key={i} fill={COLORS[i % COLORS.length]} opacity={0.6} />
+                        ))}
+                      </Scatter>
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                )}
+              </>
             )}
           </div>
         </div>
       )}
+
+      <Chatbot
+        context={{
+          datasetName: eda.datasetName,
+          rowCount: eda.overview?.rowCount,
+          columnCount: eda.overview?.columnCount,
+          headers: eda.numericColumns?.concat(eda.categoricalColumns || []),
+          status: 'analyzed'
+        }}
+      />
     </div>
   )
 }
