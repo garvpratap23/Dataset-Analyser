@@ -55,50 +55,51 @@ const Chatbot = ({ context }) => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="chatbot-container">
       {/* Chat Window */}
       {isOpen && (
-        <div className="mb-4 w-80 md:w-96 h-[500px] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="chatbot-window">
           {/* Header */}
-          <div className="bg-gradient-to-r from-indigo-600 to-violet-600 p-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="bg-white/20 p-1.5 rounded-lg">
-                <Bot size={20} className="text-white" />
+          <div className="chat-header">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <Bot size={22} className="text-white" />
               </div>
               <div>
-                <h3 className="text-white font-bold text-sm">DataInsight AI</h3>
-                <p className="text-white/70 text-xs flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-                  Online
-                </p>
+                <h3 className="text-white font-semibold text-sm tracking-tight">DataInsight AI</h3>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+                  <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Active Assistant</span>
+                </div>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="text-white/80 hover:text-white transition-colors"
+              className="p-2 rounded-full hover:bg-white/5 text-slate-400 hover:text-white transition-all"
             >
               <X size={20} />
             </button>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-900/50">
+          <div className="chat-messages">
             {history.length === 0 && (
-              <div className="text-center py-8">
-                <div className="bg-indigo-500/10 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Sparkles size={24} className="text-indigo-400" />
+              <div className="flex flex-col items-center justify-center py-10 px-6 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center mb-4 border border-indigo-500/20">
+                  <Sparkles size={32} className="text-indigo-400" />
                 </div>
-                <p className="text-slate-400 text-sm px-4">
-                  Hi! I'm your AI data assistant. Ask me anything about your dataset, like:
+                <h4 className="text-slate-200 font-semibold mb-2">How can I help today?</h4>
+                <p className="text-slate-400 text-xs leading-relaxed max-w-[240px]">
+                  I'm your professional data analyst. Ask me to find trends, explain columns, or summarize your dataset.
                 </p>
-                <div className="mt-4 space-y-2 px-6">
-                  {["What are the key columns?", "Find outliers", "Summarize trends"].map((q, i) => (
+                <div className="mt-8 w-full space-y-2.5">
+                  {["Analyze current trends", "Find data anomalies", "Explain this dataset"].map((q, i) => (
                     <button
                       key={i}
                       onClick={() => setMessage(q)}
-                      className="w-full text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 transition-all font-medium"
+                      className="w-full text-center p-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 border border-white/5 transition-all font-medium"
                     >
-                      "{q}"
+                      {q}
                     </button>
                   ))}
                 </div>
@@ -106,54 +107,37 @@ const Chatbot = ({ context }) => {
             )}
 
             {history.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`flex gap-2 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-indigo-600' : 'bg-slate-800 border border-slate-700'
-                    }`}>
-                    {msg.role === 'user' ? <User size={14} className="text-white" /> : <Bot size={14} className="text-indigo-400" />}
-                  </div>
-                  <div className={`p-3 rounded-2xl text-sm leading-relaxed ${msg.role === 'user'
-                    ? 'bg-indigo-600 text-white rounded-tr-none'
-                    : 'bg-slate-800 text-slate-200 border border-slate-700 rounded-tl-none'
-                    }`}>
-                    {msg.content}
-                  </div>
-                </div>
+              <div key={i} className={`chat-bubble ${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}`}>
+                {msg.content}
               </div>
             ))}
+
             {loading && (
-              <div className="flex justify-start">
-                <div className="flex gap-2 max-w-[85%]">
-                  <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                    <Bot size={14} className="text-indigo-400" />
-                  </div>
-                  <div className="bg-slate-800 border border-slate-700 p-3 rounded-2xl rounded-tl-none flex items-center">
-                    <Loader2 size={16} className="text-indigo-400 animate-spin" />
-                  </div>
-                </div>
+              <div className="chat-bubble chat-bubble-ai flex items-center gap-1.5 py-3">
+                <div className="typing-dot"></div>
+                <div className="typing-dot"></div>
+                <div className="typing-dot"></div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input */}
-          <form onSubmit={handleSubmit} className="p-4 bg-slate-900 border-t border-slate-800">
-            <div className="relative">
-              <input
-                type="text"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Ask your data..."
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl py-2.5 pl-4 pr-12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
-              />
-              <button
-                type="submit"
-                disabled={!message.trim() || loading}
-                className="absolute right-1 top-1 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:hover:bg-indigo-600 text-white rounded-lg transition-all"
-              >
-                <Send size={16} />
-              </button>
-            </div>
+          {/* Input Area */}
+          <form onSubmit={handleSubmit} className="chat-input-area">
+            <input
+              type="text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Message DataInsight AI..."
+              className="chat-input"
+            />
+            <button
+              type="submit"
+              disabled={!message.trim() || loading}
+              className="chat-send-btn shadow-lg shadow-indigo-500/20"
+            >
+              <Send size={18} />
+            </button>
           </form>
         </div>
       )}
@@ -161,14 +145,11 @@ const Chatbot = ({ context }) => {
       {/* Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 ${isOpen
-          ? 'bg-slate-800 text-white rotate-90'
-          : 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white'
-          }`}
+        className="chatbot-toggle shadow-[0_8px_32px_rgba(99,102,241,0.3)]"
       >
-        {isOpen ? <X size={28} /> : <MessageSquare size={28} />}
+        {isOpen ? <X size={26} /> : <MessageSquare size={26} />}
         {!isOpen && (
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-slate-950 rounded-full animate-pulse"></span>
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 border-4 border-[#0f172a] rounded-full shadow-lg shadow-emerald-500/20"></span>
         )}
       </button>
     </div>

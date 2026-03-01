@@ -29,48 +29,52 @@ router.post('/chat', async (req, res) => {
 
     systemPrompt += "\nRespond in a professional yet friendly manner. Use markdown for formatting tables or highlights when necessary. Keep answers concise but insightful.";
 
-    // Format contents for Gemini (user and model roles)
-    // We prepended the system prompt to the first user message or as a standalone if needed.
-    // Standard approach for Gemini 1.5:
-    const contents = [];
+    // Build messages for OpenRouter
+    const messages = [
+      { role: 'system', content: systemPrompt }
+    ];
 
     // Add history
     if (history && history.length > 0) {
       history.forEach(msg => {
-        contents.push({
-          role: msg.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: msg.content }]
+        messages.push({
+          role: msg.role === 'assistant' ? 'assistant' : 'user',
+          content: msg.content
         });
       });
     }
 
-    // Add current message with system context if it's the first message or just always for grounding
-    const currentMessageText = contents.length === 0
-      ? `${systemPrompt}\n\nUser Question: ${message}`
-      : message;
-
-    contents.push({
+    // Add current user message
+    messages.push({
       role: 'user',
-      parts: [{ text: currentMessageText }]
+      content: message
     });
 
-    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
+    const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-    const response = await axios.post(GEMINI_URL, {
-      contents: contents,
-      generationConfig: {
+    const response = await axios.post(
+      OPENROUTER_URL,
+      {
+        model: 'google/gemini-2.0-flash-001',
+        messages: messages,
         temperature: 0.2,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 1024,
+        max_tokens: 1024,
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://datainsight.ai', // Optional but recommended by OpenRouter
+          'X-Title': 'DataInsight AI',
+        },
       }
-    });
+    );
 
-    if (!response.data.candidates || !response.data.candidates[0].content) {
-      throw new Error('Invalid response from Gemini API');
+    if (!response.data.choices || !response.data.choices[0].message) {
+      throw new Error('Invalid response from OpenRouter API');
     }
 
-    const answer = response.data.candidates[0].content.parts[0].text;
+    const answer = response.data.choices[0].message.content;
 
     res.json({
       answer: answer
@@ -78,15 +82,15 @@ router.post('/chat', async (req, res) => {
 
   } catch (error) {
     const errorDetails = error.response?.data?.error;
-    console.error('Gemini API Error:', errorDetails || error.message);
+    console.error('OpenRouter API Error:', errorDetails || error.message);
 
     let userFriendlyError = error.message;
     if (error.response?.status === 429) {
-      userFriendlyError = 'AI Quota Exhausted. Please wait a minute before retrying.';
+      userFriendlyError = 'AI Quota Exhausted on OpenRouter. Please try again in a moment.';
     }
 
     res.status(error.response?.status || 500).json({
-      message: 'Failed to get response from AI',
+      message: 'Failed to obtain AI response',
       error: userFriendlyError
     });
   }
