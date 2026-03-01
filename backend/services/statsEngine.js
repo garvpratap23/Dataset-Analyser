@@ -210,4 +210,48 @@ function generateEDA(headers, rows, columnTypes) {
   }
 }
 
-module.exports = { generateEDA }
+/**
+ * Compute Linear Regression: y = mx + b
+ */
+function computeLinearRegression(xArray, yArray) {
+  const n = xArray.length;
+  if (n !== yArray.length || n < 2) return null;
+
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x = xArray[i];
+    const y = yArray[i];
+    sumX += x;
+    sumY += y;
+    sumXY += x * y;
+    sumX2 += x * x;
+    sumY2 += y * y;
+  }
+
+  const denominator = (n * sumX2 - sumX * sumX);
+  if (denominator === 0) return null;
+
+  const m = (n * sumXY - sumX * sumY) / denominator;
+  const b = (sumY - m * sumX) / n;
+
+  // Correlation coefficient (r)
+  const rNum = (n * sumXY - sumX * sumY);
+  const rDen = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+  const r = rDen === 0 ? 0 : rNum / rDen;
+
+  // Points for trend line (start and end)
+  const xMin = Math.min(...xArray);
+  const xMax = Math.max(...xArray);
+  const trendLine = [
+    { x: xMin, y: m * xMin + b },
+    { x: xMax, y: m * xMax + b }
+  ];
+
+  return {
+    m, b,
+    rSquared: r * r,
+    trendLine
+  };
+}
+
+module.exports = { generateEDA, computeLinearRegression }
