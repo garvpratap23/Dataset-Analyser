@@ -202,6 +202,8 @@ export default function EDAView() {
   const [scatterX, setScatterX] = useState('')
   const [scatterY, setScatterY] = useState('')
   const [activeSection, setActiveSection] = useState('overview')
+  const [predicting, setPredicting] = useState(false)
+  const [predictionResult, setPredictionResult] = useState(null)
 
   useEffect(() => {
     fetchEDA()
@@ -219,6 +221,19 @@ export default function EDAView() {
       console.error('Failed to fetch EDA:', err)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleRunPrediction = async () => {
+    if (!scatterX || !scatterY) return
+    setPredicting(true)
+    try {
+      const res = await api.post(`/api/eda/predict/${id}`, { xColumn: scatterX, yColumn: scatterY })
+      setPredictionResult(res.data)
+    } catch (err) {
+      console.error('Prediction failed:', err)
+    } finally {
+      setPredicting(false)
     }
   }
 
@@ -252,6 +267,7 @@ export default function EDAView() {
     { key: 'categorical', label: 'Categories', icon: <Type size={14} /> },
     { key: 'correlation', label: 'Correlation', icon: <Hash size={14} /> },
     { key: 'scatter', label: 'Scatter', icon: <AlertTriangle size={14} /> },
+    { key: 'predictive', label: 'Predictive', icon: <TrendingUp size={14} /> },
   ]
 
   return (
@@ -540,6 +556,104 @@ export default function EDAView() {
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ---- PREDICTIVE ---- */}
+      {activeSection === 'predictive' && (
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 20 }}>Predictive Analytics (Linear Regression)</h2>
+
+          <div className="glass-card" style={{ padding: 24, marginBottom: 24 }}>
+            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>Independent Variable (X)</label>
+                <select
+                  value={scatterX}
+                  onChange={(e) => setScatterX(e.target.value)}
+                  className="input-field"
+                  style={{ width: '200px', padding: '10px 14px', fontSize: '0.85rem' }}
+                >
+                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'block', marginBottom: 4 }}>Dependent Variable (Y)</label>
+                <select
+                  value={scatterY}
+                  onChange={(e) => setScatterY(e.target.value)}
+                  className="input-field"
+                  style={{ width: '200px', padding: '10px 14px', fontSize: '0.85rem' }}
+                >
+                  {eda.numericColumns.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <button
+                onClick={handleRunPrediction}
+                className="btn-primary"
+                disabled={predicting || !scatterX || !scatterY}
+                style={{ height: '42px', padding: '0 24px' }}
+              >
+                {predicting ? 'Computing...' : 'Run Prediction'}
+              </button>
+            </div>
+          </div>
+
+          {predictionResult && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+              <div style={{ gridColumn: 'span 2' }} className="glass-card p-6">
+                <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 16 }}>Regression Analysis</h3>
+                <ResponsiveContainer width="100%" height={400}>
+                  <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                    <XAxis type="number" dataKey="x" name={scatterX} stroke="#64748b" fontSize={11} label={{ value: scatterX, position: 'bottom', offset: 0, fill: '#64748b', fontSize: 10 }} />
+                    <YAxis type="number" dataKey="y" name={scatterY} stroke="#64748b" fontSize={11} label={{ value: scatterY, angle: -90, position: 'left', fill: '#64748b', fontSize: 10 }} />
+                    <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+                    <Legend verticalAlign="top" height={36} />
+                    <Scatter name="Data Points" data={eda.scatterData.map(d => ({ x: d[scatterX], y: d[scatterY] }))} fill="#818cf8" opacity={0.4} />
+                    <Line
+                      name="Trend Line"
+                      data={predictionResult.trendLine}
+                      type="monotone"
+                      dataKey="y"
+                      stroke="#f59e0b"
+                      strokeWidth={3}
+                      dot={false}
+                      activeDot={false}
+                    />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                <div className="glass-card p-5">
+                  <h4 style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: 12 }}>Regression Equation</h4>
+                  <p style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f59e0b' }}>
+                    y = {predictionResult.m.toFixed(4)}x {predictionResult.b >= 0 ? '+' : ''} {predictionResult.b.toFixed(4)}
+                  </p>
+                </div>
+                <div className="glass-card p-5">
+                  <h4 style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: 12 }}>R-Squared (R²)</h4>
+                  <p style={{ fontSize: '1.5rem', fontWeight: 700, color: '#10b981' }}>
+                    {(predictionResult.rSquared * 100).toFixed(2)}%
+                  </p>
+                  <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 4 }}>
+                    Represents the proportion of variance for the dependent variable that's explained by the independent variable.
+                  </p>
+                </div>
+                <div className="glass-card p-5">
+                  <h4 style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: 12 }}>Interpretation</h4>
+                  <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.6' }}>
+                    {predictionResult.rSquared > 0.7
+                      ? 'There is a strong linear relationship between these variables.'
+                      : predictionResult.rSquared > 0.4
+                        ? 'There is a moderate relationship between these variables.'
+                        : 'There is a weak or no linear relationship between these variables.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
