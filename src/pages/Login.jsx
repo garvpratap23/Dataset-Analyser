@@ -32,7 +32,6 @@ export default function Login() {
       padding: '40px 24px',
       position: 'relative',
     }}>
-      {/* Background */}
       <div style={{
         position: 'absolute', top: '10%', left: '15%',
         width: 400, height: 400, borderRadius: '50%',
@@ -45,10 +44,10 @@ export default function Login() {
       }}>
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
           <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 8 }}>
-            Welcome Back
+            Hey, Great to See You!
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.95rem' }}>
-            Sign in to continue to DataInsight
+            Ready to dive back into your data?
           </p>
         </div>
 
@@ -79,8 +78,9 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: 42 }}
-                placeholder="you@example.com"
+                placeholder="you@awesome-place.com"
                 required
+                autoComplete="off"
               />
             </div>
           </div>
@@ -97,8 +97,9 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: 42 }}
-                placeholder="••••••••"
+                placeholder="Your secret key..."
                 required
+                autoComplete="new-password"
               />
             </div>
           </div>
@@ -116,15 +117,15 @@ export default function Login() {
             {loading ? (
               <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
             ) : (
-              <><LogIn size={18} /> Sign In</>
+              <><LogIn size={18} /> Let's Get Started</>
             )}
           </button>
         </form>
 
         <p style={{ textAlign: 'center', marginTop: 24, color: '#94a3b8', fontSize: '0.9rem' }}>
-          Don't have an account?{' '}
+          New around here?{' '}
           <Link to="/register" style={{ color: '#818cf8', textDecoration: 'none', fontWeight: 500 }}>
-            Sign Up
+            Join the Community
           </Link>
         </p>
       </div>

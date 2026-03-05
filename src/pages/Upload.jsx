@@ -79,10 +79,10 @@ export default function Upload() {
       <div className="animate-fade-in-up" style={{ marginBottom: 36 }}>
         <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 8 }}>
           <UploadIcon size={24} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 10 }} />
-          Upload Dataset
+          Bring Your Data to Life
         </h1>
         <p style={{ color: '#94a3b8' }}>
-          Upload a CSV or Excel file to auto-clean and analyze.
+          Drop a CSV or Excel file here, and we'll take care of the rest.
         </p>
       </div>
 
@@ -110,7 +110,7 @@ export default function Upload() {
           marginBottom: 24,
         }}>
           <CheckCircle size={18} />
-          Upload successful! Redirecting to dataset view...
+          Awesome! We're taking you to your dataset now.
         </div>
       )}
 
@@ -220,7 +220,7 @@ export default function Upload() {
               className="btn-primary"
               style={{ width: '100%', justifyContent: 'center', marginTop: 20 }}
             >
-              <UploadIcon size={18} /> Upload & Analyze
+              <UploadIcon size={18} /> Let's Analyze It
             </button>
           )}
         </div>

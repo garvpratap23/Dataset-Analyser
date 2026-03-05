@@ -65,10 +65,10 @@ export default function Dashboard() {
       {/* Header */}
       <div className="animate-fade-in-up" style={{ marginBottom: 36 }}>
         <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 8 }}>
-          Welcome back, <span className="gradient-text">{user?.name || 'User'}</span>
+          Welcome back, <span className="gradient-text">{user?.name || 'Friend'}</span>
         </h1>
         <p style={{ color: '#94a3b8', fontSize: '1rem' }}>
-          Manage your datasets and view analysis results.
+          Here's a look at your data collections.
         </p>
       </div>
 
@@ -121,12 +121,12 @@ export default function Dashboard() {
           padding: '60px 40px', textAlign: 'center',
         }}>
           <FileSpreadsheet size={48} style={{ color: '#64748b', marginBottom: 16 }} />
-          <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 8 }}>No datasets yet</h3>
+          <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: 8 }}>A bit quiet in here...</h3>
           <p style={{ color: '#94a3b8', marginBottom: 24 }}>
-            Upload your first CSV or Excel file to get started.
+            Ready to upload your first dataset and see the magic?
           </p>
           <Link to="/upload" className="btn-primary" style={{ textDecoration: 'none' }}>
-            <Upload size={18} /> Upload Dataset
+            <Upload size={18} /> Let's Go!
           </Link>
         </div>
       ) : (
@@ -150,8 +150,8 @@ export default function Dashboard() {
                   <td>{d.columnCount || '—'}</td>
                   <td>
                     <span className={`badge ${d.status === 'analyzed' ? 'badge-success' :
-                        d.status === 'cleaned' ? 'badge-warning' :
-                          'badge-processing'
+                      d.status === 'cleaned' ? 'badge-warning' :
+                        'badge-processing'
                       }`}>
                       {d.status || 'uploaded'}
                     </span>

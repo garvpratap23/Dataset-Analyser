@@ -12,25 +12,25 @@ export default function Landing() {
     {
       icon: <Upload size={28} />,
       title: 'Upload Datasets',
-      desc: 'Drag & drop your CSV or Excel files. Support for datasets up to 20MB with instant parsing.',
+      desc: 'Just drag and drop. We handle the heavy lifting of parsing your files instantly.',
       color: '#6366f1',
     },
     {
       icon: <Sparkles size={28} />,
       title: 'Auto-Clean Data',
-      desc: 'Remove duplicates, handle missing values, detect outliers — all automatic with before/after comparison.',
+      desc: 'Magically fix missing values and outliers with simple before/after views.',
       color: '#8b5cf6',
     },
     {
       icon: <BarChart3 size={28} />,
       title: 'Visual Analytics',
-      desc: 'Histograms, box plots, scatter plots, correlation heatmaps — beautiful interactive charts instantly.',
+      desc: 'Interactive charts that actually make sense. See your data stories unfold.',
       color: '#06b6d4',
     },
     {
       icon: <Download size={28} />,
       title: 'Download Results',
-      desc: 'Export your cleaned dataset as CSV or Excel. No data loss, no hassle.',
+      desc: 'Take your clean data and go. Simple export to CSV or Excel whenever you need.',
       color: '#10b981',
     },
   ]
@@ -102,8 +102,8 @@ export default function Landing() {
             maxWidth: 560, margin: '0 auto 40px',
             lineHeight: 1.7, animationDelay: '0.3s', opacity: 0,
           }}>
-            Transform raw datasets into actionable insights — without writing a single line of code.
-            Powered by automated cleaning & real-time EDA.
+            Turn your messy datasets into clear insights — no coding required.
+            We make data cleaning and analysis feel like a breeze.
           </p>
 
           <div className="animate-fade-in-up" style={{
@@ -115,7 +115,7 @@ export default function Landing() {
               className="btn-primary"
               style={{ fontSize: '1.05rem', padding: '14px 32px' }}
             >
-              Get Started Free <ArrowRight size={18} />
+              Start for Free <ArrowRight size={18} />
             </Link>
             <Link
               to={user ? '/dashboard' : '/login'}
@@ -207,14 +207,14 @@ export default function Landing() {
           Ready to Simplify Your Data Analysis?
         </h2>
         <p style={{ color: '#94a3b8', marginBottom: 32, fontSize: '1.05rem' }}>
-          Join DataInsight and turn raw data into insights in seconds.
+          Join us and turn your data into something meaningful in seconds.
         </p>
         <Link
           to={user ? '/upload' : '/register'}
           className="btn-primary"
           style={{ fontSize: '1.1rem', padding: '16px 40px' }}
         >
-          Start Analyzing <ArrowRight size={18} />
+          Let's Explore Your Data <ArrowRight size={18} />
         </Link>
       </section>
 
@@ -226,7 +226,7 @@ export default function Landing() {
         color: '#64748b',
         fontSize: '0.85rem',
       }}>
-        <p>© {new Date().getFullYear()} DataInsight. Built with ❤️ using the MERN Stack.</p>
+        <p>© {new Date().getFullYear()} DataInsight. Crafted with care using the MERN Stack.</p>
       </footer>
     </div>
   )

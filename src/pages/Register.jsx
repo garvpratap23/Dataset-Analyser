@@ -49,10 +49,10 @@ export default function Register() {
       }}>
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
           <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: 8 }}>
-            Create Account
+            Let's Build Something Great
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.95rem' }}>
-            Start analyzing your datasets for free
+            Join us and start making sense of your data
           </p>
         </div>
 
@@ -83,8 +83,9 @@ export default function Register() {
                 onChange={(e) => setName(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: 42 }}
-                placeholder="John Doe"
+                placeholder="How should we call you?"
                 required
+                autoComplete="off"
               />
             </div>
           </div>
@@ -101,8 +102,9 @@ export default function Register() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: 42 }}
-                placeholder="you@example.com"
+                placeholder="Where can we reach you?"
                 required
+                autoComplete="off"
               />
             </div>
           </div>
@@ -119,9 +121,10 @@ export default function Register() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: 42 }}
-                placeholder="Min 6 characters"
+                placeholder="Keep it safe (min 6 chars)"
                 required
                 minLength={6}
+                autoComplete="new-password"
               />
             </div>
           </div>
@@ -139,15 +142,15 @@ export default function Register() {
             {loading ? (
               <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
             ) : (
-              <><UserPlus size={18} /> Create Account</>
+              <><UserPlus size={18} /> Start Your Journey</>
             )}
           </button>
         </form>
 
         <p style={{ textAlign: 'center', marginTop: 24, color: '#94a3b8', fontSize: '0.9rem' }}>
-          Already have an account?{' '}
+          Already a member?{' '}
           <Link to="/login" style={{ color: '#818cf8', textDecoration: 'none', fontWeight: 500 }}>
-            Sign In
+            Welcome Back
           </Link>
         </p>
       </div>
